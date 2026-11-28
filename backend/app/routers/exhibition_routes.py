@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
-from app.services import exhibition
+from app.services import exhibition, sound_test
 
 exhibition_router = APIRouter(prefix="/api/exhibition", tags=["跨模块引擎"])
 
@@ -177,6 +178,44 @@ def handover_schedule(handover_id: int) -> dict:
 def cross_snapshot(booth_no: str) -> dict:
     """展位跨模块全局快照。"""
     result = exhibition.cross_module_snapshot(booth_no)
+    if not result["ok"]:
+        raise HTTPException(status_code=404, detail=result["reason"])
+    return result
+
+
+# ---------- 影音试音许可与回执 ----------
+
+class SoundTestApplyPayload(BaseModel):
+    remark: str | None = None
+
+
+@exhibition_router.get("/sound-test/device/{entry_id}")
+def sound_test_device_receipt(entry_id: int) -> dict:
+    """影音设备试音受理回执：核验结论、归属冲突与历史许可覆盖的回路。"""
+    receipt = sound_test.sound_test_receipt(entry_id)
+    if receipt.get("device") is None:
+        raise HTTPException(status_code=404, detail=f"影音设备 {entry_id} 不存在或已归档")
+    return receipt
+
+
+@exhibition_router.post("/sound-test/device/{entry_id}/issue")
+def sound_test_apply(entry_id: int, payload: SoundTestApplyPayload | None = None) -> dict:
+    """申请办理试音许可（影音设备列表/用电配置工作台同一入口）。
+
+    幂等：已有有效许可时沿用原回执，重投不会多发许可。
+    """
+    presented = sound_test.permit_no_from_text((payload.remark if payload else None))
+    evaluation = sound_test.evaluate_sound_test(entry_id, presented_permit=presented)
+    result = sound_test.issue_sound_test_permit(entry_id, evaluation=evaluation)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["message"])
+    return result
+
+
+@exhibition_router.get("/sound-test/circuit/{circuit_id}")
+def sound_test_circuit_trace(circuit_id: int) -> dict:
+    """用电配置工作台：回路核验状态与其支撑的试音许可回执。"""
+    result = sound_test.circuit_sound_test_trace(circuit_id)
     if not result["ok"]:
         raise HTTPException(status_code=404, detail=result["reason"])
     return result

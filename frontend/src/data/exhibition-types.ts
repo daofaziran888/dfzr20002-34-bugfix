@@ -84,3 +84,67 @@ export interface HandoverResult {
   handover?: Record<string, unknown>
   validation?: Record<string, unknown>
 }
+
+/** 影音试音许可与受理回执 */
+export interface SoundTestPermit {
+  permit_no: string
+  booth_no: string
+  circuits: string[]
+  device_entry_id: number
+  device_model: string
+  issued_event_id: number
+  issued_at: number
+}
+
+export interface SoundTestOwnership {
+  status: 'clear' | 'unclear' | 'conflict'
+  booth_no: string | null
+  booths: string[]
+  known_booths: string[]
+  unknown_booths: string[]
+  misplaced_booths: string[]
+  remark: string
+}
+
+export interface SoundTestEvaluation {
+  ok: boolean
+  decision: 'issue' | 'reuse' | 'reject'
+  reason: string
+  ownership: SoundTestOwnership
+  authorized_circuits: Record<string, unknown>[]
+  active_permit: SoundTestPermit | null
+  permit_valid: boolean
+  permit_circuits: { 回路编号: string; 仍有效: boolean }[]
+}
+
+export interface SoundTestReceipt {
+  ok: boolean
+  entry_id: number
+  device: Record<string, unknown> | null
+  evaluation: SoundTestEvaluation
+  permits: SoundTestPermit[]
+  permit_count: number
+  message: string
+}
+
+export interface SoundTestIssueResult {
+  ok: boolean
+  issued: boolean
+  permit: SoundTestPermit | null
+  message: string
+}
+
+export interface CircuitSoundTestTrace {
+  ok: boolean
+  circuit: Record<string, unknown>
+  circuit_no: string
+  booth_no: string
+  verified: boolean
+  permits: SoundTestPermit[]
+  devices: {
+    permit: SoundTestPermit
+    device: Record<string, unknown> | null
+    device_current_booths: string[]
+  }[]
+  permit_count: number
+}

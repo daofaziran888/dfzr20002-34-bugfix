@@ -157,6 +157,10 @@ SEED_ROWS: dict[str, list[dict]] = {
         {"id": 2, "status": "已确认", "pending": False, "abnormal": False,
          "设备型号": "Bose L1 Pro16", "安装位置": "展位前方两角", "信号线路": "XLR平衡线", "调试试音": "已完成",
          "登记编号": "AUDI-0002", "负责人": "吴影音", "生效版本": "v1.0", "备注说明": "BOOT-A01音响"},
+        {"id": 3, "status": "待确认", "pending": True, "abnormal": False,
+         "设备型号": "Shure ULXD4Q 无线话筒", "安装位置": "展位前台", "信号线路": "UHF无线链路", "调试试音": "待试音",
+         "登记编号": "AUDI-0003", "负责人": "吴影音", "生效版本": "v1.0",
+         "备注说明": "BOOT-A01 无线话筒 专用回路取电"},
     ],
 
     # 家具配置
@@ -243,3 +247,19 @@ SEED_ROWS: dict[str, list[dict]] = {
          "生效版本": "v1.0", "备注说明": "横梁螺栓松动已处理"},
     ],
 }
+
+# 种子事件：影音设备3（BOOT-A01 无线话筒）早先已领取经核验的专用回路
+# 试音许可 STAV-0003-1（覆盖回路 ELEC-A01-2 设备回路），尚未试音。
+SEED_EVENTS: list[dict] = [
+    {
+        "module": "audio_visual",
+        "entry_id": 3,
+        "action": "签发试音许可",
+        "extra": {
+            "permit_no": "STAV-0003-1",
+            "booth_no": "BOOT-A01",
+            "circuits": ["ELEC-A01-2"],
+            "device_model": "Shure ULXD4Q 无线话筒",
+        },
+    },
+]

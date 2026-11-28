@@ -8,7 +8,7 @@ import copy
 import time
 from typing import Any
 
-from app.seed import SEED_ROWS
+from app.seed import SEED_EVENTS, SEED_ROWS
 
 
 class EventLog:
@@ -111,6 +111,16 @@ class MemoryStore:
             booth_no = str(row.get("遗留事项", ""))
             if booth_no:
                 self._booth_handover_index.setdefault(booth_no, []).append(row)
+        # 种子事件：如影音设备已领取的试音许可，保证历史回执可追溯
+        for seed_event in SEED_EVENTS:
+            entry = self.find(seed_event["module"], int(seed_event["entry_id"]))
+            self.event_log.record(
+                module=seed_event["module"],
+                entry_id=int(seed_event["entry_id"]),
+                action=seed_event["action"],
+                after=copy.deepcopy(entry) if entry else None,
+                extra=seed_event.get("extra"),
+            )
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)

@@ -29,10 +29,23 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  remark?: string,
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, remark: remark ?? null }),
+  })
+  return await response.json()
+}
+
+export async function updateEntry(
+  key: string,
+  id: number,
+  values: Record<string, string>,
+): Promise<ActionResult> {
+  const response = await request(`/api/${key}/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ values }),
   })
   return await response.json()
 }

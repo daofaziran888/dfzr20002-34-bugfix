@@ -87,7 +87,44 @@ class BaseModuleService:
         """子类覆写：返回 (是否允许, 拒绝原因)。"""
         return True, ""
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def update_entry(
+        self, entry_id: int, values: dict[str, Any]
+    ) -> tuple[dict[str, Any] | None, list[str]]:
+        """更正登记：只更新本模块字段，复用登记校验，全程留痕。"""
+        entry = store.find(self.MODULE, entry_id)
+        if entry is None:
+            return None, [f"{self.ENTITY} {entry_id} 不存在或已归档"]
+        updates = {
+            field: values.get(field) for field in self.LIST_FIELDS if field in values
+        }
+        if not updates:
+            return None, ["没有可更正的字段"]
+        merged = {**entry, **updates}
+        missing = [
+            field for field in self.REQUIRED_FIELDS
+            if not str(merged.get(field) or "").strip()
+        ]
+        if missing:
+            return None, [f"缺少必填字段：{'、'.join(missing)}"]
+        validation_errors = self.validate_entry(merged)
+        if validation_errors:
+            return None, validation_errors
+
+        before_state = copy.deepcopy(entry)
+        entry.update(updates)
+        store.event_log.record(
+            module=self.MODULE,
+            entry_id=entry_id,
+            action="更正登记",
+            before=before_state,
+            after=copy.deepcopy(entry),
+        )
+        store.rebuild_indices()
+        return entry, []
+
+    def run_action(
+        self, entry_id: int, action: str, remark: str | None = None
+    ) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
